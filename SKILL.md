@@ -2,7 +2,7 @@
 name: brass-orchestration
 description: "Симфонические переложения и аранжировки для медных (brass ensemble, духовой оркестр, тромбонный хор): проверка партитур, ритм и купюры, выпуск партий, MusicXML/MXL. Не для оркестровки программных агентов. Use for brass ensemble and wind band arranging/transcribing, score checking, MusicXML editing and part extraction; not for software-agent orchestration."
 when_to_use: "Нотная задача: переложение или аранжировка для медных, духового оркестра, тромбонного хора; инструментовка, регистры, дыхание, баланс; проверка партитуры по исходнику; такт не сходится, нота подписана не тем значением, купюры; точечная правка MusicXML/MXL; визуальная проверка записи; выпуск партий; книги и репертуар по оркестровке."
-version: 3.1.1
+version: 3.1.2
 metadata:
   hermes:
     tags: [music, brass, orchestration, arrangement, symphonic score, transcription, trumpet, horn, trombone, tuba, percussion, brass ensemble, musicxml, партитура, симфоническая партитура, оркестровка, переложение, аранжировка, труба, валторна, тромбон, туба, ударные, медные духовые]

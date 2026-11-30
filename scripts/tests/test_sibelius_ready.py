@@ -92,6 +92,22 @@ class SibeliusReady(unittest.TestCase):
         self.assertIn('no instrument-sound', problems)
         self.assertNotIn('no midi-program', problems)
 
+    def test_write_reports_preserved_incomplete_definition(self):
+        existing = ('<score-part id="P1"><part-name>Tuba</part-name><score-instrument id="P1-X">'
+                    '<instrument-name>Tuba</instrument-name></score-instrument></score-part>')
+        text = score([], existing) + PART.format('P1', '')
+        text = text.replace('</score-partwise>', '') + PART.format('P1', '') + '</score-partwise>'
+        src, dest = self.work(text)
+        old_argv = sys.argv
+        try:
+            sys.argv = ['sibelius_ready.py', str(src), '--write', dest]
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(sr.main(), 1)
+        finally:
+            sys.argv = old_argv
+        self.assertIn('PRESERVED INCOMPLETE  Tuba: no instrument-sound', stdout.getvalue())
+
     def test_check_prints_instrument_sound_and_midi_program(self):
         src, dest = self.build([('P1', 'Tuba', '')])
         sr.write_copy(str(src), dest)

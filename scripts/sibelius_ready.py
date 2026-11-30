@@ -110,6 +110,7 @@ def inspect(path):
         sound = si.findtext('instrument-sound', '').strip() if si is not None else ''
         program = sp.findtext('midi-instrument/midi-program', '').strip()
         rows.append(dict(pid=pid, name=name, kind=kind, trans=trans, problems=problems,
+                         has_score_instrument=si is not None,
                          instrument=instr[0] if instr else '', sound=sound, program=program))
     return rows
 
@@ -173,15 +174,18 @@ def main():
         import os
         if os.path.abspath(a.write) == os.path.abspath(a.score):
             raise SystemExit('--write must name a new file, not the master')
+        source_rows = {r['pid']: r for r in inspect(a.score)}
         added, unknown = write_copy(a.score, a.write)
         for line in added:
             print(f'added  {line}')
         for name in unknown:
             print(f'UNRESOLVED  {name}: not in the dictionary, left as is')
+        bad_rows = [r for r in inspect(a.write) if r['problems']]
+        for r in bad_rows:
+            if source_rows[r['pid']]['has_score_instrument']:
+                print(f'PRESERVED INCOMPLETE  {r["name"]}: ' + '; '.join(r['problems']))
         print(f'written: {a.write}; master untouched')
-        if unknown:
-            return 1
-        return 0
+        return 1 if bad_rows else 0
 
     rows = inspect(a.score)
     bad = 0
