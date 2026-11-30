@@ -17,7 +17,7 @@ lands in the wrong file.
 
 ## 2. Instrument substitution without changing the music
 
-When an approved edit replaces an instrument on existing staves, first distinguish an identity/name change from deleting and redistributing the lines. List the exact parts and metadata to change, resolve duplicate names/numbering across the whole section, and select the destination clef by the intended notation convention. In MusicXML, changing the part name or clef does not move `<pitch>` values; `<transpose>` is a separate sounding-pitch instruction. Preserve all pitch events unless the owner separately approves transposition or octave displacement. If the new instrument makes some passages unusually high or low, report those passages for a separate decision rather than silently rewriting them. Verify after the edit that each part's event sequence (pitch, onset, duration, ties) is unchanged, and render the affected pages to inspect clefs, labels, ledger lines, and collisions.
+When an approved edit replaces an instrument on existing staves, first distinguish an identity/name change from deleting and redistributing the lines. List the exact parts and metadata to change, resolve duplicate names/numbering across the whole section, and select the destination clef by the intended notation convention. In MusicXML, changing the part name or clef does not move `<pitch>` values; `<transpose>` is a separate sounding-pitch instruction. Preserve all pitch events unless the owner separately approves transposition or octave displacement. If the new instrument makes some passages unusually high or low, report those passages for a separate decision rather than silently rewriting them. Verify after the edit that each part's event sequence (pitch, onset, duration, ties) is unchanged, and preview the affected pages (`scripts/render_preview.py`) to inspect clefs, labels, ledger lines, and collisions.
 
 ## 3. Anchored string surgery
 
@@ -62,15 +62,16 @@ with zipfile.ZipFile('fixed.mxl', 'w') as z:
     z.write('work.musicxml', 'score.musicxml', compress_type=zipfile.ZIP_DEFLATED)
 ```
 
-Then render the `.mxl` itself once (`QT_QPA_PLATFORM=offscreen mscore3 -o check.pdf fixed.mxl`).
-A container that no app can open is not a delivery. Compare
-`unzip -p fixed.mxl score.musicxml | sha256sum` with the loose file: they must be
-identical.
+Then prove the container opens: unpack `fixed.mxl` again, confirm `META-INF/container.xml`
+names the rootfile, and run `scripts/render_preview.py` on the unpacked root MusicXML.
+A container no app can open is not a delivery. Compare the root file's SHA-256 with the
+loose one: they must be identical.
 
 ## 5. Verification pass (run it, quote it)
 
-For each part, build concert-pitch events per bar (`compare.py::concert` does this)
-and assert:
+For each part, build concert-pitch events per bar (read them straight from the MusicXML;
+`compare_scores.py` is a pitch counter whose legacy concert-pitch sign is not to be trusted
+on transposing parts — see `references/validation-and-delivery.md`) and assert:
 
 - every part's pitch multiset equals the input's — the fix moved no note;
 - total pitched/unpitched notes unchanged;
@@ -83,18 +84,18 @@ A useful summary line to report: `measures changed (music-level): [('P10', 98)]`
 
 ## 6. Show the two bars
 
-Renders beat prose for a notation fix. Split the touched part out, render both
-versions at the same dpi, crop the same box and stack them:
+Renders beat prose for a notation fix. Split the touched part out and preview both
+versions:
 
 ```bash
 python3 scripts/split_part.py before.musicxml P10 before_p10.musicxml
 python3 scripts/split_part.py after.musicxml  P10 after_p10.musicxml
-pdftoppm -r 300 -png -f 1 -l 1 before_p10.pdf before_p10
-pdftoppm -r 300 -png -f 1 -l 1 after_p10.pdf  after_p10
+python3 scripts/render_preview.py before_p10.musicxml --out before_p10.preview --pages 1
+python3 scripts/render_preview.py after_p10.musicxml  --out after_p10.preview  --pages 1
 ```
 
 Then crop identical rectangles (`Image.crop`) and stack. Render both at the same
-dpi — stacking a 130-dpi crop against a 150-dpi one produces a comparison nobody
+`--zoom` — stacking a 2× crop against a 3× one produces a comparison nobody
 can read. Attach the result; label the halves "до / после" in the caption.
 
 ## 7. Delivering

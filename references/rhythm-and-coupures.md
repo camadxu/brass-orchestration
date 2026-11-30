@@ -47,9 +47,9 @@ Prove the cut, do not assert it:
 2. `check_rhythm.py` on the cut file: nothing new against the source;
 3. dynamics in force at every seam bar equal the source, in every part that plays;
 4. rehearsal marks of the cut file = those of the source minus the cut bars;
-5. render the pages with both seams and look at them: the text of the coupure over the seam bar,
-   the dynamic under the first note, no line hanging over the barline;
-6. duration of the rendered audio against the expected one.
+5. preview the pages with both seams (`scripts/render_preview.py`) and look at them: the text of the
+   coupure over the seam bar, the dynamic under the first note, no line hanging over the barline.
+   Page turns and print layout are the owner's check in their editor.
 
 Make the alternative (a shorter cut that keeps a climax, a longer one that keeps a solo) as a second
 file from the same master; the owner chooses between built variants, not between descriptions.

@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""Split a partwise MusicXML score into individual parts, optionally as PDF.
+"""Split a partwise MusicXML score into individual parts.
 
-MuseScore's own `-P` flag only exports parts that already exist inside a
-`.mscz`; after importing MusicXML it produces nothing. Players still need
-parts, so generate them here from the score itself: one MusicXML per part,
-keeping the part name, its transposition, key, time and clef.
+Players need parts, so generate them here from the score itself: one MusicXML
+per part, keeping the part name, its transposition, key, time and clef.
+Print and PDF are not this script's job; see render_preview.py for a preview.
 
 Usage:
-  make_parts.py score.musicxml --out DIR [--pdf] [--mscore mscore3]
+  make_parts.py score.musicxml --out DIR
 """
 import argparse
 import os
 import re
-import shutil
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -66,37 +63,16 @@ def split(path, outdir):
     return made
 
 
-def to_pdf(score, outdir, mscore='mscore3'):
-    env = dict(os.environ, TMPDIR='/tmp')
-    if mscore.startswith('mscore3'):
-        env['QT_QPA_PLATFORM'] = 'offscreen'
-    else:
-        env['MU_QT_QPA_PLATFORM'] = 'offscreen'
-    pdf = os.path.join(outdir, os.path.splitext(os.path.basename(score))[0] + '.pdf')
-    r = subprocess.run([mscore, score, '-o', pdf] if not mscore.startswith('mscore3')
-                       else [mscore, '-o', pdf, score],
-                       capture_output=True, text=True, env=env, timeout=300)
-    return pdf if os.path.exists(pdf) else None
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('score')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--pdf', action='store_true')
-    ap.add_argument('--mscore', default='mscore3')
     a = ap.parse_args()
     made = split(a.score, a.out)
-    ok = 0
     for name, dest in made:
-        line = f'{name:28} {dest}'
-        if a.pdf:
-            p = to_pdf(dest, a.out, a.mscore)
-            line += f'  -> {os.path.basename(p) if p else "PDF FAILED"}'
-            ok += bool(p)
-        print(line)
-    print(f'parts: {len(made)}' + (f', pdfs: {ok}' if a.pdf else ''))
-    return 0 if (not a.pdf or ok == len(made)) else 1
+        print(f'{name:28} {dest}')
+    print(f'parts: {len(made)}')
+    return 0
 
 
 if __name__ == '__main__':

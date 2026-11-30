@@ -40,10 +40,10 @@ print the wrong one.
 
 ## What «исходники» means
 
-- **First reading: editable masters** — MusicXML / mscz, not the composer's scans. Bolero keeps
-them inside the delivery zip under `editable-print-derivatives/` (one `.mscz` per part plus the
-score layout); Parsifal as the working `.xml`. List the archive contents in the message (part
-count, mscz count) so the owner need not unpack to find out.
+- **First reading: editable masters** — MusicXML, not the composer's scans. Bolero keeps
+  them inside the delivery zip under `editable-print-derivatives/` (one MusicXML per part plus the
+  score layout); Parsifal as the working `.xml`. List the archive contents in the message (part
+  count, file count) so the owner need not unpack to find out.
 - **Second reading: original scores.** Name them, their page counts and sizes, and offer to send:
   `source/wagner-original/*.pdf` (589 pages / 51 MB orchestral Peters, 262 pages / 24 MB vocal
   Schott), plus `source/originals/cello1-4.pdf` — the excerpt the transcription was actually typed

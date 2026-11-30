@@ -1,17 +1,19 @@
 # Окружение и проверяемые команды
 
-## Windows 11 — проверено 28.11.2026 (базовые команды 24.11.2026)
+## Windows 11 — проверено 30.11.2026 (базовые команды 24.11.2026)
 
-Python `C:/Users/IAI/AppData/Local/Programs/Python/Python312/python.exe`: 3.12.10, lxml 6.1.3; `import pymupdf` работает. Не путать с python3 Hermes (другой интерпретатор). MuseScore `C:/Program Files/MuseScore 4/bin/MuseScore4.exe`: `--version` → 4.7.4; экспорт демо MusicXML в PDF выполнен реально. На другом хосте проверить пути заново. Пакеты не устанавливать в runtime Hermes.
+Python `C:/Users/IAI/AppData/Local/Programs/Python/Python312/python.exe`: 3.12.10, lxml 6.1.3, pymupdf, Playwright с Chromium `ms-playwright/chromium-1234`; `verovio` 6.4.1 (решение владельца 30.11.2026, колесо 5,86 МБ, зависимостей нет). MuseScore не используется. На другом хосте проверить пути заново. Пакеты не устанавливать в runtime Hermes.
 
 ```bash
 PY='C:/Users/IAI/AppData/Local/Programs/Python/Python312/python.exe'
 SK='C:/Users/IAI/.agents/skills/brass-orchestration'
-MS='C:/Program Files/MuseScore 4/bin/MuseScore4.exe'
-"$PY" -c 'import sys,lxml,pymupdf; print(sys.version); print(lxml.__version__); print(pymupdf.__file__)'
-"$MS" --version
+"$PY" -c 'import sys,lxml,pymupdf,verovio; print(sys.version); print(lxml.__version__); print(pymupdf.__file__)'
 "$PY" "$SK/scripts/library_catalog.py" --root C:/Users/IAI/Documents/orchestration-library --check
 ```
+
+В Bash цитировать пробелы; native-программы получают пути `C:/...`, не `/c/...`. Рабочие файлы — в проекте, временные — в scratch Hermes. Не называть скрипты `json.py`, `inspect.py`, `xml.py`.
+
+`pip` в этой среде не ходит через SOCKS-прокси (`Missing dependencies for SOCKS support`): колесо скачивать `curl` по адресу из `https://pypi.org/pypi/<пакет>/<версия>/json` и ставить из файла с `--no-deps`.
 
 В Bash цитировать пробелы; native-программы получают пути `C:/...`, не `/c/...`. Рабочие файлы — в проекте, временные — в scratch Hermes. Не называть скрипты `json.py`, `inspect.py`, `xml.py`.
 
@@ -35,19 +37,21 @@ MS='C:/Program Files/MuseScore 4/bin/MuseScore4.exe'
 
 Ритм (проверено 28.11.2026): тестов 29, один skipped; `"$PY" "$SK/scripts/check_rhythm.py" demo.musicxml` на демо выше даёт `0 issue(s)` и `RESULT PASS`.
 
-## Генерация и печать
+## Генерация, партии и превью
 
 ```bash
 "$PY" "$SK/scripts/voice_quintet.py" --prog 'Bb,Eb,F,Bb' --bars 2 --rests 3,6 --out score.musicxml
 "$PY" "$SK/scripts/validate_brass.py" score.musicxml --level amateur --json
-"$MS" -o score.pdf score.musicxml
-"$MS" -o score.png score.musicxml
 "$PY" "$SK/scripts/make_parts.py" score.musicxml --out parts
+"$PY" "$SK/scripts/render_preview.py" score.musicxml                 # <имя>.preview/page-NN.svg + .png
+"$PY" "$SK/scripts/render_preview.py" score.musicxml --pages 1-2 --part P10 --zoom 3
 ```
 
-Для PDF партий на Windows предпочитать явный цикл MuseScore по полученным MusicXML. Legacy `make_parts.py --pdf` по умолчанию ищет `mscore3`, его обёртка ставит `TMPDIR=/tmp`. Если используется `--pdf`, передать `--mscore "$MS"` и проверить PDF независимо в новом выходном каталоге: существующий старый PDF может ложно засчитаться успешным. Логику legacy-скриптов при обновлении методики не менять.
+Проверено 30.11.2026: демо и квинтет рендерятся в одну страницу за десятки миллисекунд, PNG одной страницы — около секунды; ключи транспонирующих партий на превью верные. Страница превью — это вёрстка Verovio, не печатная страница: PDF, перевороты и звук агент не делает, их принимает владелец в своём редакторе. SVG — самодостаточные пути без шрифтов; PNG требует Playwright и Chromium (без них rc=2, SVG остаются). PyMuPDF эти SVG не растеризует — даёт пустой лист. Существующий старый превью-файл в каталоге не считать свежим: смотри только страницы из текущего запуска.
 
-MuseScore поддерживает MusicXML и собственные форматы; не утверждать «только 4.x». Поддержку конкретного старого формата проверять на копии. PDF не является редактируемым нотным источником этого конвейера; OMR — отдельный процесс со сверкой.
+Логику legacy-инструментов `compare_scores.py` и `check_delivery.py` при обновлении методики не менять; их ограничения перечислены в `references/validation-and-delivery.md`.
+
+PDF не является редактируемым нотным источником этого конвейера; OMR — отдельный процесс со сверкой.
 
 ## Подключение к Hermes без копии
 

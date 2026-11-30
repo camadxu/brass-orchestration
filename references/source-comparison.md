@@ -122,8 +122,8 @@ time: three tam-tam strikes with the word over two of them and only `ff` over th
 third is a real, small defect that every pitch check passes. Same for an
 instrument switch ("B. drum" after a tam-tam passage) - a missing switch word
 leaves the player reading the previous instrument. Print directions per bar with
-`scripts/check_delivery.py master.musicxml --markings P15`, then confirm on the
-rendered part page, because that is where the player sees it.
+`scripts/check_delivery.py master.musicxml --markings P15`, then confirm on the previewed
+part page (`scripts/render_preview.py --part P15`), because that is where the player sees it.
 
 ## Reporting
 

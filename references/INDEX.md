@@ -20,8 +20,7 @@
 | Проверка переложения по исходной партитуре | `references/source-comparison.md` + `references/validation-and-delivery.md` | Сверка и выпуск результата; не заменяет музыкального суждения. |
 | Такт не сходится, нота подписана не тем значением, висящая лига; купюра и проверка стыка | `references/rhythm-and-coupures.md` + `scripts/check_rhythm.py` | Длина такта и написанные значения — вне поля зрения `validate_brass.py`; карта купюры и доказательство стыка. |
 | Малая правка MusicXML/MXL | `references/master-surgery.md` | Безопасная локальная правка, сохранение мастера. |
-| Добавить партию в MSCX/MSCZ | `references/mscx-add-part.md` | Структурные правила MuseScore. |
-| Импорт, гравировка, печать | `references/musescore-import-quirks.md` + `references/validation-and-delivery.md` | Импортные особенности и проверка конечных PDF/партий. |
+| Визуальная проверка записи, выпуск партий | `scripts/render_preview.py` + `references/notation-quirks.md` + `references/validation-and-delivery.md` | Превью через Verovio, правила нотации и приёмка результата; печать и звук — у владельца. |
 | Репертуар/образцы | `references/REPERTOIRE.md`, затем `scores/CATALOG.md` в библиотеке | Проверить титул, реальный состав и полноту исходника. |
 | Внешние источники и права | `references/sources.md`; для доставки — отдельно `references/delivery-and-sources.md` | Веб дополняет библиотеку, но не заменяет уже имеющуюся книгу; ссылка не доказывает права. |
 | Запуск и тесты | `references/environment.md` | Проверенные команды для текущего хоста; на другом хосте пути перепроверить. |
@@ -44,6 +43,6 @@
 
 ## Все reference-файлы
 
-`arrangement-workflow.md` — рабочий процесс; `brief.md` — исполнительские и нотационные ориентиры; `delivery-and-sources.md` — исторические правила доставки; `ensemble-profile.md` — проектный состав и чеклист уточнений; `environment.md` — среда и тесты; `library.md` — библиотека, OCR, страницы, права; `master-surgery.md` — точечная правка MusicXML; `mscx-add-part.md` — добавление инструмента в MuseScore; `musescore-import-quirks.md` — импорт/экспорт; `REPERTOIRE.md` — репертуар; `rhythm-and-coupures.md` — длина такта, написанные значения, лиги, купюры; `source-comparison.md` — сравнение с источником; `sources.md` — источники; `validation-and-delivery.md` — проверки и сдача.
+`arrangement-workflow.md` — рабочий процесс; `brief.md` — исполнительские и нотационные ориентиры; `delivery-and-sources.md` — исторические правила доставки; `ensemble-profile.md` — проектный состав и чеклист уточнений; `environment.md` — среда и тесты; `library.md` — библиотека, OCR, страницы, права; `master-surgery.md` — точечная правка MusicXML; `notation-quirks.md` — правила записи и чек-лист полиграфии; `REPERTOIRE.md` — репертуар; `rhythm-and-coupures.md` — длина такта, написанные значения, лиги, купюры; `source-comparison.md` — сравнение с источником; `sources.md` — источники; `validation-and-delivery.md` — проверки и сдача.
 
 Не используй reference-файл, которого нет в каталоге скилла. Если путь не разрешается, проверь дерево и сообщи о поломке ссылки; не угадывай.
