@@ -16,6 +16,8 @@ import argparse
 import itertools
 import sys
 
+from sibelius_ready import instrument_xml, kind_of
+
 NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 PC = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'Eb': 3, 'D#': 3, 'E': 4, 'F': 5,
       'F#': 6, 'Gb': 6, 'G': 7, 'Ab': 8, 'G#': 8, 'A': 9, 'Bb': 10, 'B': 11}
@@ -144,7 +146,9 @@ def emit(path, seq, bars_each=2, concert_fifths=-2, rests=(), title='Brass quint
            '<score-partwise version="4.0">',
            f'<work><work-title>{title}</work-title></work>', '<part-list>']
     for i, (name, _, _, _) in enumerate(PARTS, start=1):
-        out.append(f'<score-part id="P{i}"><part-name>{name}</part-name></score-part>')
+        kind = kind_of(name, [])
+        out.append(f'<score-part id="P{i}"><part-name>{name}</part-name>'
+                   + instrument_xml(f'P{i}', kind, i) + '</score-part>')
     out.append('</part-list>')
     bar_no = 0
     for i, (name, trans, clef, shift) in enumerate(PARTS, start=1):

@@ -45,6 +45,7 @@ SK='C:/Users/IAI/.agents/skills/brass-orchestration'
 "$PY" "$SK/scripts/make_parts.py" score.musicxml --out parts
 "$PY" "$SK/scripts/render_preview.py" score.musicxml                 # <имя>.preview/page-NN.svg + .png
 "$PY" "$SK/scripts/render_preview.py" score.musicxml --pages 1-2 --part P10 --zoom 3
+"$PY" "$SK/scripts/sibelius_ready.py" score.musicxml                 # rc=1, если партия без описания инструмента
 ```
 
 Проверено 30.11.2026: демо и квинтет рендерятся в одну страницу за десятки миллисекунд, PNG одной страницы — около секунды; ключи транспонирующих партий на превью верные. Страница превью — это вёрстка Verovio, не печатная страница: PDF, перевороты и звук агент не делает, их принимает владелец в своём редакторе. SVG — самодостаточные пути без шрифтов; PNG требует Playwright и Chromium (без них rc=2, SVG остаются). PyMuPDF эти SVG не растеризует — даёт пустой лист. Существующий старый превью-файл в каталоге не считать свежим: смотри только страницы из текущего запуска.
