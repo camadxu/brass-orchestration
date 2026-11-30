@@ -1,8 +1,10 @@
 import hashlib
+import io
 import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -75,15 +77,35 @@ class SibeliusReady(unittest.TestCase):
 
     def test_existing_definitions_are_kept(self):
         existing = ('<score-part id="P1"><part-name>Туба</part-name><score-instrument id="P1-X">'
-                    '<instrument-name>Tuba</instrument-name>'
-                    '<instrument-sound>brass.tuba</instrument-sound></score-instrument></score-part>')
+                    '<instrument-name>Tuba</instrument-name></score-instrument></score-part>')
         text = score([], existing) + PART.format('P1', '')
         text = text.replace('</score-partwise>', '') + PART.format('P1', '') + '</score-partwise>'
         src, dest = self.work(text)
+        initial_problems = sr.inspect(str(src))[0]['problems']
+        self.assertIn('no instrument-sound', initial_problems)
+        self.assertIn('no midi-program', initial_problems)
         sr.write_copy(str(src), dest)
         root = ET.parse(dest).getroot()
         self.assertEqual(len(root.find('part-list').findall('score-part')), 1)
         self.assertEqual([sp.get('id') for sp in root.iter('score-instrument')], ['P1-X'])
+        problems = sr.inspect(dest)[0]['problems']
+        self.assertIn('no instrument-sound', problems)
+        self.assertNotIn('no midi-program', problems)
+
+    def test_check_prints_instrument_sound_and_midi_program(self):
+        src, dest = self.build([('P1', 'Tuba', '')])
+        sr.write_copy(str(src), dest)
+        old_argv = sys.argv
+        try:
+            sys.argv = ['sibelius_ready.py', dest]
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(sr.main(), 0)
+        finally:
+            sys.argv = old_argv
+        self.assertIn('instrument-name=Tuba', stdout.getvalue())
+        self.assertIn('instrument-sound=brass.tuba', stdout.getvalue())
+        self.assertIn('midi-program=58', stdout.getvalue())
 
     def test_unpitched_without_midi_unpitched_is_flagged(self):
         text = score([('P1', 'Туба', '')]).replace(

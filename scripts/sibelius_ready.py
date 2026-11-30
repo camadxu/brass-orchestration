@@ -98,16 +98,19 @@ def inspect(path):
         notes = []
         if pid in parts:
             notes = list(parts[pid].iter('note'))
-        if any(n.find('unpitched') is not None for n in notes):
+        unpitched = any(n.find('unpitched') is not None for n in notes)
+        if unpitched:
             if sp.find('midi-instrument/midi-unpitched') is None:
                 problems.append('unpitched part without midi-unpitched')
-        weak = []
-        if si is not None and si.find('instrument-sound') is None:
-            weak.append('no instrument-sound')
-        if sp.find('midi-instrument/midi-program') is None and not problems:
-            weak.append('no midi-program')
-        rows.append(dict(pid=pid, name=name, kind=kind, trans=trans, problems=problems, weak=weak,
-                         instrument=instr[0] if instr else ''))
+        else:
+            if si is not None and si.find('instrument-sound') is None:
+                problems.append('no instrument-sound')
+            if sp.find('midi-instrument/midi-program') is None:
+                problems.append('no midi-program')
+        sound = si.findtext('instrument-sound', '').strip() if si is not None else ''
+        program = sp.findtext('midi-instrument/midi-program', '').strip()
+        rows.append(dict(pid=pid, name=name, kind=kind, trans=trans, problems=problems,
+                         instrument=instr[0] if instr else '', sound=sound, program=program))
     return rows
 
 
@@ -185,9 +188,11 @@ def main():
     for r in rows:
         status = 'OK' if not r['problems'] else 'NOT OK'
         bad += bool(r['problems'])
-        line = (f'{r["pid"]:>5}  {status:6}  {r["name"]}  ->  {r["instrument"] or "-"}'
-                f'  transpose={r["trans"]}')
-        for p in r['problems'] + r['weak']:
+        line = (f'{r["pid"]:>5}  {status:6}  {r["name"]}  '
+                f'instrument-name={r["instrument"] or "-"}  '
+                f'instrument-sound={r["sound"] or "-"}  '
+                f'midi-program={r["program"] or "-"}  transpose={r["trans"]}')
+        for p in r['problems']:
             line += f'\n            {p}'
         print(line)
     print(f'parts: {len(rows)}, not ok: {bad}')
