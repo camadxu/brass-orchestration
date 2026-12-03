@@ -140,12 +140,13 @@ class SibeliusReady(unittest.TestCase):
             sys.argv = old_argv
         return code, stdout.getvalue()
 
-    def test_key_signature_check_knows_soprano_and_alto_horn(self):
+    def test_key_signature_check_matches_written_key(self):
         fifths = '<key><fifths>{}</fifths></key>'
         def key_part(pid, name, chromatic, written_fifths):
             return PART.format(pid, TR.format(chromatic)).replace('<divisions>1</divisions>',
                 '<divisions>1</divisions>' + fifths.format(written_fifths))
-        for name, chromatic, good, bad in (('Soprano Cornet', 3, 0, 2), ('Alto Horn', -4, 1, 0)):
+        for name, chromatic, good, bad in (('Soprano Cornet', 3, 0, 2), ('Alto Horn', -4, 1, 0),
+             ('Quart-bass in F', -5, -4, -2)):
             for written, is_bad in ((good, False), (bad, True)):
                 text = (XML.format(SP.format('P0', 'Trombone') + SP.format('P1', name),
                                    PART.format('P0', '').replace('<divisions>1</divisions>',

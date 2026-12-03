@@ -67,8 +67,8 @@ ALIASES = {
     'tuba': 'tuba', 'tu': 'tuba',
 }
 
-# written -> sounding chromatic shift, used for the key-signature check
-TRANS_SHIFT = {-2: 2, -7: 1, -9: 3, -5: 1, 3: 3, -4: 4}
+# written -> sounding chromatic shift -> fifths added to the concert key to get the written key
+TRANS_SHIFT = {-2: 2, -7: 1, -9: 3, -5: -1, 3: 3, -4: 4}
 
 
 @dataclass
