@@ -28,7 +28,7 @@ BOOKS = {
 
 
 def default_root() -> Path:
-    return Path(os.environ.get("ORCH_LIBRARY", Path.home() / "Documents" / "orchestration-library"))
+    return Path(os.environ.get("ORCH_LIBRARY") or Path.home() / "Documents" / "orchestration-library")
 
 
 def _fold_with_offsets(text: str) -> tuple[str, list[int]]:
@@ -70,6 +70,8 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=40, help="maximum matching pages")
     parser.add_argument("--json", action="store_true", help="machine-readable JSON output")
     args = parser.parse_args()
+    if getattr(sys.stdout, "encoding", "utf-8").lower() not in ("utf-8", "utf8"):
+        sys.stdout.reconfigure(encoding="utf-8")  # pre-reform OCR letters outside the ANSI code page
     if args.context < 0 or args.limit < 1:
         parser.error("--context must be nonnegative and --limit must be positive")
 
@@ -101,6 +103,10 @@ def main() -> int:
                 })
     book_order = {book: i for i, book in enumerate(BOOKS)}
     results.sort(key=lambda row: (book_order[str(row["book"])], int(row["pdf_page"] or 0)))
+    if len(results) > args.limit:
+        shown = sorted({str(row["book"]) for row in results[args.limit:]})
+        print(f"LIMIT: showing {args.limit} of {len(results)} matches; not shown from: "
+              f"{', '.join(shown)} — narrow with --book or raise --limit", file=sys.stderr)
     results = results[:args.limit]
     if args.json:
         print(json.dumps(results, ensure_ascii=False, indent=2))
@@ -111,7 +117,7 @@ def main() -> int:
                 print(f"  {excerpt}")
     if not results:
         if not errors:
-            print(f"No OCR matches for {args.term!r}; try spelling variants/word stems or inspect the manifest.", file=sys.stderr)
+            print(f"No OCR matches for {args.term!r}; try spelling variants/word stems, another --book, or books/README.md of the library.", file=sys.stderr)
         return 1
     return 0
 

@@ -13,6 +13,7 @@ original measure sequence untouched, so a render of it is a fair check of what
 the part will print.
 """
 import argparse
+import os
 import sys
 
 from lxml import etree
@@ -26,6 +27,10 @@ def main():
     ap.add_argument('--title', default=None)
     a = ap.parse_args()
 
+    # Windows names a file regardless of case: compare identity, not spelling.
+    if (os.path.normcase(os.path.abspath(a.out)) == os.path.normcase(os.path.abspath(a.score))
+            or (os.path.exists(a.out) and os.path.samefile(a.out, a.score))):
+        raise SystemExit('out must be a new file, not the score itself')
     root = etree.parse(a.score).getroot()
     pl = root.find('part-list')
     if pl is None:

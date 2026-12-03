@@ -7,10 +7,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'library_lookup.py'
-if os.name == 'nt':
-    tempfile.tempdir = str(Path.home() / 'AppData/Local/hermes/cache/scratch')
+# Hermes scratch when it exists; the system temp directory anywhere else.
+_SCRATCH = Path.home() / 'AppData/Local/hermes/cache/scratch'
+if os.name == 'nt' and _SCRATCH.is_dir():
+    tempfile.tempdir = str(_SCRATCH)
 
 
 def load_script():
@@ -61,6 +64,19 @@ class LookupTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn('Missing page index', result.stderr)
                 self.assertNotIn('invalid choice', result.stderr)
+
+    def test_empty_library_variable_falls_back_to_the_default_root(self):
+        with mock.patch.dict(os.environ, {'ORCH_LIBRARY': ''}):
+            self.assertNotEqual(load_script().default_root(), Path(''))
+
+    def test_truncated_results_are_announced_on_stderr_only(self):
+        for book in ('rimsky', 'blum'):
+            self.put(f'books/{book}/{book}.pages.json', json.dumps([{'pdf_page': 1, 'text': 'тромбон'}]))
+        result = self.run_cli('тромбон', '--book', 'all', '--root', str(self.root), '--limit', '1', '--json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(json.loads(result.stdout)), 1)
+        self.assertIn('LIMIT: showing 1 of 2', result.stderr)
+        self.assertIn('blum', result.stderr)
 
     def test_static_books_table_matches_real_manifest(self):
         root = Path(os.environ.get('ORCH_LIBRARY', Path.home() / 'Documents' / 'orchestration-library'))

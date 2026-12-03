@@ -129,11 +129,63 @@ class SibeliusReady(unittest.TestCase):
         src, _ = self.work(text)
         self.assertTrue(any('midi-unpitched' in p for p in sr.inspect(str(src))[0]['problems']))
 
+    def cli(self, *argv):
+        old_argv = sys.argv
+        stdout = io.StringIO()
+        try:
+            sys.argv = ['sibelius_ready.py', *argv]
+            with redirect_stdout(stdout):
+                code = sr.main()
+        finally:
+            sys.argv = old_argv
+        return code, stdout.getvalue()
+
+    def test_key_signature_check_knows_soprano_and_alto_horn(self):
+        fifths = '<key><fifths>{}</fifths></key>'
+        def key_part(pid, name, chromatic, written_fifths):
+            return PART.format(pid, TR.format(chromatic)).replace('<divisions>1</divisions>',
+                '<divisions>1</divisions>' + fifths.format(written_fifths))
+        for name, chromatic, good, bad in (('Soprano Cornet', 3, 0, 2), ('Alto Horn', -4, 1, 0)):
+            for written, is_bad in ((good, False), (bad, True)):
+                text = (XML.format(SP.format('P0', 'Trombone') + SP.format('P1', name),
+                                   PART.format('P0', '').replace('<divisions>1</divisions>',
+                                       '<divisions>1</divisions>' + fifths.format(-3)),
+                                   key_part('P1', name, chromatic, written)))
+                src, _ = self.work(text)
+                parts, _ = validate_brass.parse(str(src))
+                hard, warn, _ = validate_brass.analyse(parts, 'amateur')
+                flagged = [w for w in warn if 'key signature' in w]
+                self.assertEqual(bool(flagged), is_bad, (name, written))
+
     def test_write_refuses_to_overwrite_master(self):
         src, _ = self.build([('P1', 'Tuba', '')])
         with self.assertRaises(SystemExit):
             sys.argv = ['sibelius_ready.py', str(src), '--write', str(src)]
             sr.main()
+
+    @unittest.skipUnless(sys.platform == 'win32', 'case-insensitive file names')
+    def test_write_refuses_master_spelled_in_another_case(self):
+        src, _ = self.build([('P1', 'Tuba', '')])
+        before = hashlib.sha256(src.read_bytes()).hexdigest()
+        with self.assertRaises(SystemExit):
+            self.cli(str(src), '--write', str(src).upper())
+        self.assertEqual(hashlib.sha256(src.read_bytes()).hexdigest(), before)
+
+    def test_soprano_cornet_transposes_up_a_minor_third(self):
+        for chromatic, bad in ((3, False), (-3, True)):
+            src, _ = self.build([('P1', 'Soprano Cornet', TR.format(chromatic))])
+            fits = not any('does not fit' in p for p in sr.inspect(str(src))[0]['problems'])
+            self.assertEqual(fits, not bad, chromatic)
+
+    def test_write_creates_missing_directory_and_checks_the_copy(self):
+        src, _ = self.build([('P1', 'Tuba', '')])
+        dest = str(Path(tempfile.gettempdir(), 'bo-sibelius-test', 'deep', 'copy.musicxml'))
+        import shutil
+        shutil.rmtree(Path(tempfile.gettempdir(), 'bo-sibelius-test'), ignore_errors=True)
+        self.addCleanup(shutil.rmtree, Path(tempfile.gettempdir(), 'bo-sibelius-test'), True)
+        code, out = self.cli(str(src), '--write', dest)
+        self.assertEqual((code, Path(dest).is_file()), (0, True))
+        self.assertIn('written:', out)
 
 
 if __name__ == '__main__':

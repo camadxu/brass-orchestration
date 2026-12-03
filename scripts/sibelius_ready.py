@@ -6,17 +6,20 @@ instruments by description; without an exact match it copies the nearest
 candidate and adds the "MusicXML" suffix, so the sound is not what the part
 says. A printed <part-name> alone ("Туба", "Бас-тромбон 1") is not enough.
 
---check (default) reports each part and exits 1 when something is not OK.
+Without options the check reports each part and exits 1 when something is not OK.
 --write OUT copies the score to a new file, adding the missing
 <score-instrument>/<midi-instrument> for parts whose name the dictionary
 resolves. The master is never touched, notes are never touched, existing
-definitions are kept, and unresolved names are listed, not guessed.
+definitions are kept, and unresolved names are listed, not guessed. The copy
+is then checked again: exit 0 only when nothing is NOT OK, UNRESOLVED or
+PRESERVED INCOMPLETE, so check the copy itself before handing it over.
 
 Usage:
   sibelius_ready.py score.musicxml
   sibelius_ready.py score.musicxml --write sibelius-copy.musicxml
 """
 import argparse
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -29,7 +32,7 @@ KINDS = {
     'trumpet':       dict(name='Trumpet in Bb', abbr='Tpt', sound='brass.trumpet.bflat', gm=56, trans=-2),
     'cornet':        dict(name='Cornet in Bb', abbr='Cnt', sound='brass.cornet', gm=56, trans=-2),
     'flugel':        dict(name='Flugelhorn', abbr='Flgh', sound='brass.flugelhorn', gm=56, trans=-2),
-    'soprano':       dict(name='Soprano Cornet', abbr='Sopr', sound='brass.cornet.soprano', gm=56, trans=-3),
+    'soprano':       dict(name='Soprano Cornet', abbr='Sopr', sound='brass.cornet.soprano', gm=56, trans=3),
     'horn':          dict(name='Horn in F', abbr='Hn', sound='brass.french-horn', gm=60, trans=-7),
     'alto horn':     dict(name='Alto Horn in Eb', abbr='Alt Hn', sound='brass.alto-horn', gm=60, trans=-4),
     'trombone':      dict(name='Trombone', abbr='Tbn', sound='brass.trombone', gm=57, trans=0),
@@ -167,13 +170,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('score')
     ap.add_argument('--write', metavar='OUT', default=None)
-    ap.add_argument('--json', action='store_true')
     a = ap.parse_args()
 
     if a.write:
-        import os
-        if os.path.abspath(a.write) == os.path.abspath(a.score):
+        # Windows names a file regardless of case: compare identity, not spelling.
+        if (os.path.normcase(os.path.abspath(a.write)) == os.path.normcase(os.path.abspath(a.score))
+                or (os.path.exists(a.write) and os.path.samefile(a.write, a.score))):
             raise SystemExit('--write must name a new file, not the master')
+        os.makedirs(os.path.dirname(os.path.abspath(a.write)), exist_ok=True)
         source_rows = {r['pid']: r for r in inspect(a.score)}
         added, unknown = write_copy(a.score, a.write)
         for line in added:

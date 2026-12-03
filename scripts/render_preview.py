@@ -13,7 +13,8 @@ Usage:
                                   [--zoom 2] [--svg-only]
 
 PNG needs Playwright's Chromium; without it the SVGs are still written and the
-exit code is 2. One page holds what Verovio lays out, not a printed page.
+exit code is 2. Pages of earlier runs are removed from the output directory
+first. One page holds what Verovio lays out, not a printed page.
 """
 import argparse
 import glob
@@ -51,8 +52,20 @@ def parse_pages(spec):
     return sorted(pages)
 
 
+def clear_stale(outdir):
+    """Drop pages of earlier runs, so nothing in the directory looks fresher than it is."""
+    stale = glob.glob(os.path.join(outdir, 'page-[0-9][0-9].svg')) +         glob.glob(os.path.join(outdir, 'page-[0-9][0-9].png'))
+    for old in stale:
+        os.remove(old)
+    return len(stale)
+
+
 def render_svg(score, outdir):
-    import verovio
+    try:
+        import verovio
+    except ImportError:
+        raise SystemExit('VEROVIO MISSING: no visual check possible; hand the MusicXML over as '
+                         'visually unverified (pip install verovio==6.4.1)')
     tk = verovio.toolkit()
     tk.setOptions({'pageWidth': 2100, 'pageHeight': 2970, 'scale': 40,
                    'adjustPageHeight': True, 'footer': 'none', 'header': 'none'})
@@ -109,6 +122,7 @@ def main():
 
     outdir = a.out or out_default(a.score)
     os.makedirs(outdir, exist_ok=True)
+    clear_stale(outdir)
     score = extract_part(a.score, a.part, outdir) if a.part else a.score
     all_svgs = render_svg(score, outdir)
     svgs = all_svgs

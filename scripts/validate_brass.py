@@ -68,7 +68,7 @@ ALIASES = {
 }
 
 # written -> sounding chromatic shift, used for the key-signature check
-TRANS_SHIFT = {-2: 2, -7: 1, -9: 3, -5: 1}
+TRANS_SHIFT = {-2: 2, -7: 1, -9: 3, -5: 1, 3: 3, -4: 4}
 
 
 @dataclass

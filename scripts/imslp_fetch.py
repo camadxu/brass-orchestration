@@ -25,7 +25,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.parse
 
 UA = ('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/120.0.0.0 Safari/537.36')
@@ -45,7 +44,7 @@ def curl(url, out=None, head=False):
         cmd = ['curl', '-sS', '-I', '-L', '-A', UA, url]
     if out:
         cmd += ['-o', out, '-w', '%{http_code} %{size_download}']
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         raise RuntimeError(f'curl failed for {url}: {r.stderr.strip()}')
     return r.stdout
@@ -131,7 +130,13 @@ def main():
         sel = [f for f in sel if re.search(a.match, f['label'], re.I)]
     if a.id:
         sel = [f for f in files if f['id'] in a.id]
-    os.makedirs(a.out, exist_ok=True)
+    if not sel:
+        print('nothing selected by the given filters', file=sys.stderr)
+        return 1
+    if a.dry_run:
+        print(f'dry run: {len(sel)} file(s) would go to {os.path.abspath(a.out)}')
+    else:
+        os.makedirs(a.out, exist_ok=True)
     got = 0
     for f in sel:
         urls = direct_urls(f['path'], f['id'])
@@ -145,6 +150,10 @@ def main():
             continue
         if a.dry_run:
             print(f'  would {urls[0]}')
+            got += 1
+            continue
+        if a.max_mb and (f['size_mb'] or 0) > a.max_mb:
+            print(f"  skip {f['label'][:30]:30} {f['size_mb']:.2f} MB over --max-mb {a.max_mb:g}", file=sys.stderr)
             continue
         ok, last = False, ''
         for url in urls:

@@ -11,8 +11,10 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'library_catalog.py'
-if os.name == 'nt':
-    tempfile.tempdir = str(Path.home() / 'AppData/Local/hermes/cache/scratch')
+# Hermes scratch when it exists; the system temp directory anywhere else.
+_SCRATCH = Path.home() / 'AppData/Local/hermes/cache/scratch'
+if os.name == 'nt' and _SCRATCH.is_dir():
+    tempfile.tempdir = str(_SCRATCH)
 
 
 def load_script():
